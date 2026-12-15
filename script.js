@@ -73,10 +73,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     registrarMensaje("Sistema iniciado correctamente.");
 
-    // Comprobar dispositivos inactivos
     setInterval(comprobarDispositivos, 5000);
 
-    // CONEXION AUTOMATICA AL ABRIR LA PAGINA
     conectarMQTT();
 
 });
@@ -322,10 +320,21 @@ function procesarMensaje(topic, mensaje) {
 
         case "estado":
 
-            // El tópico estado contiene el estado AMBIENTAL.
-            // No debe confundirse con la conexión del ESP32.
-
             actualizarEstadoAmbiental(datos, dispositivo);
+
+            break;
+
+
+        case "uptime":
+
+            procesarUptime(dispositivo, datos);
+
+            break;
+
+
+        case "ip":
+
+            procesarIP(dispositivo, datos);
 
             break;
 
@@ -489,6 +498,20 @@ function actualizarInterfazDispositivo() {
 
     mostrarSensores(informacion);
 
+    // ACTIVIDAD 3: MOSTRAR UPTIME
+
+    document.getElementById("uptime").textContent =
+        !todos && datos.uptime !== undefined
+            ? convertirUptime(datos.uptime)
+            : "--:--:--";
+
+    // ACTIVIDAD 4: MOSTRAR IP
+
+    document.getElementById("direccionIP").textContent =
+        !todos && datos.ip
+            ? datos.ip
+            : "Sin información";
+
     estadoLED1 = todos ? false : Boolean(datos.led1);
 
     estadoLED2 = todos ? false : Boolean(datos.led2);
@@ -532,15 +555,15 @@ function procesarTelemetria(id, datos) {
 
     }
 
-    if (datos.uptime !== undefined && id === dispositivoActual) {
+    if (datos.uptime !== undefined) {
 
-        actualizarUptime(datos.uptime);
+        procesarUptime(id, datos.uptime);
 
     }
 
-    if (datos.ip !== undefined && id === dispositivoActual) {
+    if (datos.ip !== undefined) {
 
-        actualizarIP(datos.ip);
+        procesarIP(id, datos.ip);
 
     }
 
@@ -705,7 +728,7 @@ function actualizarEstadoAmbiental(datos, id) {
    TIEMPO DE FUNCIONAMIENTO
 ================================================== */
 
-function actualizarUptime(datos) {
+function procesarUptime(id, datos) {
 
     let segundos = typeof datos === "object"
         ? datos.uptime
@@ -713,21 +736,46 @@ function actualizarUptime(datos) {
 
     if (segundos === undefined || segundos === null) return;
 
-    const valor = Number(segundos);
+    segundos = Number(segundos);
 
-    if (!Number.isFinite(valor)) return;
+    if (!Number.isFinite(segundos)) return;
 
-    const horas = Math.floor(valor / 3600);
+    if (!dispositivos[id]) {
 
-    const minutos = Math.floor((valor % 3600) / 60);
+        dispositivos[id] = {};
 
-    const restantes = Math.floor(valor % 60);
+    }
 
-    const formato = [horas, minutos, restantes]
+    dispositivos[id].uptime = segundos;
+
+    if (id === dispositivoActual) {
+
+        actualizarUptime(segundos);
+
+    }
+
+}
+
+
+function actualizarUptime(segundos) {
+
+    document.getElementById("uptime").textContent =
+        convertirUptime(segundos);
+
+}
+
+
+function convertirUptime(segundos) {
+
+    const horas = Math.floor(segundos / 3600);
+
+    const minutos = Math.floor((segundos % 3600) / 60);
+
+    const restantes = Math.floor(segundos % 60);
+
+    return [horas, minutos, restantes]
         .map(n => String(n).padStart(2, "0"))
         .join(":");
-
-    document.getElementById("uptime").textContent = formato;
 
 }
 
@@ -737,13 +785,32 @@ function actualizarUptime(datos) {
    DIRECCION IP
 ================================================== */
 
-function actualizarIP(datos) {
+function procesarIP(id, datos) {
 
     let ip = typeof datos === "object"
         ? datos.ip
         : datos;
 
     if (!ip) return;
+
+    if (!dispositivos[id]) {
+
+        dispositivos[id] = {};
+
+    }
+
+    dispositivos[id].ip = String(ip);
+
+    if (id === dispositivoActual) {
+
+        actualizarIP(ip);
+
+    }
+
+}
+
+
+function actualizarIP(ip) {
 
     document.getElementById("direccionIP").textContent = ip;
 
