@@ -1,28 +1,25 @@
-
-/* =========================================
-   MONITOR AMBIENTAL MQTT
-   DISEÑO MORADO
-========================================= */
-
-* {
+ {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
 :root {
-    --fondo: #100B1D;
-    --panel: #1D1530;
-    --panel-claro: #281D40;
-    --morado: #8B5CF6;
-    --morado-hover: #A78BFA;
-    --morado-claro: #C4B5FD;
-    --lavanda: #EDE9FE;
-    --texto: #F5F3FF;
-    --texto-secundario: #B9ADC9;
-    --verde: #22C55E;
-    --amarillo: #FACC15;
-    --rojo: #EF4444;
+    --fondo: #F7F3FF;
+    --panel: #FFFFFF;
+    --panel-claro: #F1E9FC;
+
+    --morado: #9061D8;
+    --morado-hover: #A77BE8;
+    --morado-oscuro: #7041B8;
+    --morado-claro: #DCCAF8;
+
+    --texto: #34234D;
+    --texto-secundario: #79698D;
+
+    --verde: #22A06B;
+    --amarillo: #D69A19;
+    --rojo: #DC5555;
 }
 
 /* CONFIGURACION GENERAL */
@@ -39,8 +36,9 @@ body {
 .encabezado {
     background: linear-gradient(
         120deg,
-        #25143F,
-        #4C1D95
+        #E8D9FA,
+        #C7A8F0,
+        #B794E6
     );
 
     padding: 30px 7%;
@@ -51,15 +49,18 @@ body {
 
     gap: 20px;
     flex-wrap: wrap;
+
+    box-shadow: 0 3px 15px #7041B815;
 }
 
 .encabezado h1 {
     font-size: 27px;
-    letter-spacing: 2px;
+    letter-spacing: 1.5px;
+    color: #44276D;
 }
 
 .encabezado p {
-    color: var(--morado-claro);
+    color: #62458B;
     margin-top: 8px;
     font-size: 14px;
 }
@@ -71,6 +72,8 @@ body {
     align-items: center;
     gap: 10px;
     font-size: 14px;
+    color: #44276D;
+    font-weight: bold;
 }
 
 .punto {
@@ -82,7 +85,7 @@ body {
 
 .conectado {
     background: var(--verde);
-    box-shadow: 0 0 10px var(--verde);
+    box-shadow: 0 0 9px #22A06B70;
 }
 
 .desconectado {
@@ -108,18 +111,18 @@ body {
 .panel {
     background: var(--panel);
 
-    border: 1px solid #382953;
+    border: 1px solid #E5D8F5;
     border-radius: 15px;
 
     padding: 24px;
 
-    box-shadow: 0 5px 18px #00000025;
+    box-shadow: 0 4px 15px #7041B810;
 
     min-width: 0;
 }
 
 .panel h2 {
-    color: var(--morado-claro);
+    color: var(--morado-oscuro);
     font-size: 19px;
     margin-bottom: 20px;
 }
@@ -127,6 +130,7 @@ body {
 .panel p {
     margin-bottom: 10px;
     line-height: 1.5;
+    color: var(--texto-secundario);
 }
 
 .ancho-completo {
@@ -142,10 +146,15 @@ body {
 }
 
 .tarjeta {
-    background: var(--panel-claro);
+    background: linear-gradient(
+        145deg,
+        #F5EEFF,
+        #EDE2FC
+    );
 
     padding: 22px 12px;
 
+    border: 1px solid #E2D2F7;
     border-radius: 12px;
 
     text-align: center;
@@ -161,7 +170,7 @@ body {
 }
 
 .tarjeta strong {
-    color: var(--morado-claro);
+    color: var(--morado-oscuro);
     font-size: 24px;
 }
 
@@ -178,41 +187,40 @@ body {
     margin-top: 14px;
 
     cursor: pointer;
-
     font-weight: bold;
 
     transition: 0.2s;
 }
 
 .boton:hover:not(:disabled) {
-    background: var(--morado-hover);
+    background: var(--morado-oscuro);
     transform: translateY(-2px);
 }
 
 .boton:disabled {
-    opacity: 0.4;
+    opacity: 0.45;
     cursor: not-allowed;
 }
 
 .principal {
-    background: #7C3AED;
+    background: #8050C5;
 }
 
 .secundario {
-    background: #44345F;
+    background: #B9A3D8;
+    color: #392453;
 }
 
 /* SELECTORES */
 
 select {
-    background: var(--panel-claro);
-    color: white;
+    background: #F7F2FF;
+    color: var(--texto);
 
-    border: 1px solid #72549C;
+    border: 1px solid #CDB6EB;
     border-radius: 8px;
 
     padding: 11px;
-
     margin: 10px 0;
 
     max-width: 100%;
@@ -226,7 +234,6 @@ select:focus {
 
 .estado {
     padding: 16px;
-
     text-align: center;
 
     border-radius: 10px;
@@ -238,18 +245,18 @@ select:focus {
 }
 
 .estado-normal {
-    background: #14532D;
-    color: #86EFAC;
+    background: #DCF5E8;
+    color: #167448;
 }
 
 .estado-advertencia {
-    background: #713F12;
-    color: #FDE68A;
+    background: #FFF1CE;
+    color: #986500;
 }
 
 .estado-alarma {
-    background: #7F1D1D;
-    color: #FCA5A5;
+    background: #FCE1E1;
+    color: #B52E36;
 }
 
 /* CONTROLES */
@@ -263,13 +270,13 @@ select:focus {
     gap: 10px;
     flex-wrap: wrap;
 
-    border-bottom: 1px solid #382953;
+    border-bottom: 1px solid #EAE0F5;
 
     padding: 12px 0;
 }
 
 .etiqueta {
-    color: var(--morado-claro);
+    color: var(--morado-oscuro);
     font-weight: bold;
     font-size: 13px;
 }
@@ -277,7 +284,7 @@ select:focus {
 .dato-grande {
     display: block;
 
-    color: var(--morado-claro);
+    color: var(--morado-oscuro);
 
     font-size: 25px;
 
@@ -289,20 +296,21 @@ select:focus {
 /* DISPOSITIVOS */
 
 .lista-dispositivos p {
-    background: var(--panel-claro);
+    background: #F2EAFB;
 
     padding: 12px;
     border-radius: 8px;
 
     margin-bottom: 10px;
+    color: var(--texto);
 }
 
 /* REGISTROS */
 
 .registro {
-    background: #130D20;
+    background: #FAF7FF;
 
-    border: 1px solid #382953;
+    border: 1px solid #E5D8F5;
     border-radius: 9px;
 
     padding: 15px;
@@ -321,6 +329,8 @@ select:focus {
     padding-left: 20px;
     line-height: 2;
     overflow-wrap: anywhere;
+
+    color: var(--texto-secundario);
 }
 
 /* FOOTER */
@@ -345,9 +355,7 @@ footer {
 
     .contenedor {
         grid-template-columns: 1fr;
-
         width: 94%;
-
         margin: 18px auto;
     }
 
@@ -369,7 +377,6 @@ footer {
 
     .tarjeta {
         flex-direction: row;
-
         justify-content: space-between;
         align-items: center;
     }
