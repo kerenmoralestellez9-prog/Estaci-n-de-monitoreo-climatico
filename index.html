@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#100B1D">
+
+    <title>Monitor Ambiental MQTT</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="encabezado">
+    <div class="titulo">
+        <h1>MONITOR AMBIENTAL</h1>
+        <p>Sistema de monitoreo mediante ESP32 y MQTT</p>
+    </div>
+
+    <div class="conexion">
+        <span id="indicadorConexion" class="punto desconectado"></span>
+        <span id="estadoConexion">Desconectado</span>
+    </div>
+</header>
+
+<main class="contenedor">
+
+    <!-- CONEXION MQTT -->
+    <section class="panel">
+        <h2>Conexión MQTT</h2>
+
+        <p>Broker:
+            <strong id="brokerEstado">Sin configurar</strong>
+        </p>
+
+        <p>Cliente:
+            <strong id="clienteMQTT">Inactivo</strong>
+        </p>
+
+        <button id="btnConexion" class="boton principal">
+            Conectar
+        </button>
+    </section>
+
+    <!-- DISPOSITIVOS -->
+    <section class="panel">
+        <h2>Dispositivo seleccionado</h2>
+
+        <select id="dispositivoSeleccionado">
+            <option value="esp32-1">ESP32 principal</option>
+            <option value="esp32-2">ESP32 secundario</option>
+            <option value="todos">Todos los dispositivos</option>
+        </select>
+
+        <p>Estado:
+            <strong id="estadoDispositivo">Sin información</strong>
+        </p>
+
+        <p>Última actualización:
+            <strong id="ultimaActualizacion">--</strong>
+        </p>
+    </section>
+
+    <!-- VARIABLES AMBIENTALES -->
+    <section class="panel ancho-completo">
+        <h2>Variables ambientales</h2>
+
+        <div class="tarjetas">
+
+            <div class="tarjeta">
+                <span>Temperatura</span>
+                <strong id="temperatura">-- °C</strong>
+            </div>
+
+            <div class="tarjeta">
+                <span>Humedad</span>
+                <strong id="humedad">-- %</strong>
+            </div>
+
+            <div class="tarjeta">
+                <span>Presión atmosférica</span>
+                <strong id="presion">-- hPa</strong>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ACTIVIDAD 1 -->
+    <section class="panel" id="actividad1">
+        <h2>Actividad 1 · Frecuencia MQTT</h2>
+
+        <label for="frecuencia">
+            Intervalo de publicación:
+        </label>
+
+        <select id="frecuencia">
+            <option value="1">1 segundo</option>
+            <option value="5" selected>5 segundos</option>
+            <option value="30">30 segundos</option>
+            <option value="60">60 segundos</option>
+        </select>
+
+        <button id="btnFrecuencia" class="boton">
+            Aplicar frecuencia
+        </button>
+
+        <p>
+            Frecuencia actual:
+            <strong id="frecuenciaActual">5 segundos</strong>
+        </p>
+    </section>
+
+    <!-- ACTIVIDAD 2 -->
+    <section class="panel" id="actividad2">
+        <h2>Actividad 2 · Estado ambiental</h2>
+
+        <div id="estadoAmbiental" class="estado estado-normal">
+            ESPERANDO DATOS
+        </div>
+
+        <p id="descripcionEstado">
+            Esperando información del ESP32.
+        </p>
+    </section>
+
+    <!-- ACTIVIDAD 3 -->
+    <section class="panel" id="actividad3">
+        <h2>Actividad 3 · Tiempo de funcionamiento</h2>
+
+        <strong id="uptime" class="dato-grande">
+            --:--:--
+        </strong>
+
+        <p>Tiempo activo del ESP32</p>
+    </section>
+
+    <!-- ACTIVIDAD 4 -->
+    <section class="panel" id="actividad4">
+        <h2>Actividad 4 · Dirección IP</h2>
+
+        <strong id="direccionIP" class="dato-grande">
+            Sin información
+        </strong>
+    </section>
+
+    <!-- ACTIVIDAD 5 -->
+    <section class="panel" id="actividad5">
+        <h2>Actividad 5 · Control de LEDs</h2>
+
+        <div class="control">
+            <span>LED 1</span>
+            <strong id="estadoLED1" class="etiqueta">APAGADO</strong>
+            <button id="btnLED1" class="boton" disabled>
+                Encender
+            </button>
+        </div>
+
+        <div class="control">
+            <span>LED 2</span>
+            <strong id="estadoLED2" class="etiqueta">APAGADO</strong>
+            <button id="btnLED2" class="boton" disabled>
+                Encender
+            </button>
+        </div>
+    </section>
+
+    <!-- ACTIVIDAD 6 -->
+    <section class="panel" id="actividad6">
+        <h2>Actividad 6 · Sistema de alarma</h2>
+
+        <div id="estadoBuzzer" class="estado estado-normal">
+            BUZZER INACTIVO
+        </div>
+
+        <p>
+            Estado del sistema de alarma.
+        </p>
+    </section>
+
+    <!-- ACTIVIDAD 7 -->
+    <section class="panel" id="actividad7">
+        <h2>Actividad 7 · Confirmación de comandos</h2>
+
+        <p id="confirmacionComando">
+            No hay comandos pendientes.
+        </p>
+
+        <div id="registroConfirmaciones" class="registro">
+            Esperando confirmaciones...
+        </div>
+    </section>
+
+    <!-- ACTIVIDAD 8 -->
+    <section class="panel" id="actividad8">
+        <h2>Actividad 8 · Dispositivos conectados</h2>
+
+        <div id="listaDispositivos" class="lista-dispositivos">
+            <p>Esperando dispositivos...</p>
+        </div>
+    </section>
+
+    <!-- HISTORIAL DE ALARMAS -->
+    <section class="panel">
+        <h2>Historial de alarmas</h2>
+
+        <ul id="historialAlarmas">
+            <li>Sin alarmas registradas.</li>
+        </ul>
+    </section>
+
+    <!-- REGISTRO GENERAL -->
+    <section class="panel">
+        <h2>Registro de mensajes MQTT</h2>
+
+        <div id="registroMensajes" class="registro">
+            Esperando mensajes...
+        </div>
+
+        <button id="btnLimpiarRegistro" class="boton secundario">
+            Limpiar registro
+        </button>
+    </section>
+
+    <footer>
+        <p>MONITOR AMBIENTAL ESP32</p>
+        <p>Sistema IoT · Comunicación MQTT</p>
+    </footer>
+
+</main>
+
+<!-- BIBLIOTECA MQTT -->
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+<!-- PROGRAMA PRINCIPAL -->
+<script src="script.js"></script>
+
+</body>
+</html>
