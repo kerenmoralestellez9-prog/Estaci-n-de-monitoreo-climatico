@@ -1,14 +1,9 @@
 const MQTT_CONFIG = {
-
-    broker: "wss://TU_BROKER:PUERTO/mqtt",
-
+    broker: "wss://broker.emqx.io:8084/mqtt",
     usuario: "",
-
     contrasena: "",
-
     clientId: "monitor_web_" +
         Math.random().toString(16).substring(2, 10)
-
 };
 
 
@@ -28,7 +23,6 @@ const TOPICO_BASE = "monitor";
 // CONFIGURACION DE LA PAGINA
 
 const MAX_REGISTROS = 50;
-
 const TIEMPO_DESCONEXION = 30000;
 
 
@@ -37,21 +31,15 @@ const TIEMPO_DESCONEXION = 30000;
 ================================================== */
 
 let clienteMQTT = null;
-
 let conectado = false;
-
 let dispositivoActual = "esp32-1";
 
 let dispositivos = {};
-
 let historialAlarmas = [];
-
 let estadoAnterior = {};
 
 let frecuenciaActual = 5;
-
 let estadoLED1 = false;
-
 let estadoLED2 = false;
 
 
@@ -61,25 +49,14 @@ let estadoLED2 = false;
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    // CONEXION
-
     document.getElementById("btnConexion")
         .addEventListener("click", controlarConexion);
-
-
-    // SELECCION DE DISPOSITIVO
 
     document.getElementById("dispositivoSeleccionado")
         .addEventListener("change", cambiarDispositivo);
 
-
-    // ACTIVIDAD 1
-
     document.getElementById("btnFrecuencia")
         .addEventListener("click", cambiarFrecuencia);
-
-
-    // ACTIVIDAD 5
 
     document.getElementById("btnLED1")
         .addEventListener("click", () => controlarLED(1));
@@ -87,26 +64,20 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("btnLED2")
         .addEventListener("click", () => controlarLED(2));
 
-
-    // REGISTRO
-
     document.getElementById("btnLimpiarRegistro")
         .addEventListener("click", limpiarRegistro);
 
-
-    // INTERFAZ INICIAL
-
     actualizarInterfazConexion();
-
     actualizarInterfazDispositivo();
-
     actualizarListaDispositivos();
 
     registrarMensaje("Sistema iniciado correctamente.");
 
-    // COMPROBAR DISPOSITIVOS INACTIVOS
-
+    // Comprobar dispositivos inactivos
     setInterval(comprobarDispositivos, 5000);
+
+    // CONEXION AUTOMATICA AL ABRIR LA PAGINA
+    conectarMQTT();
 
 });
 
@@ -136,13 +107,9 @@ function obtenerTopicoComando(dispositivo, comando) {
 function controlarConexion() {
 
     if (conectado) {
-
         desconectarMQTT();
-
     } else {
-
         conectarMQTT();
-
     }
 
 }
@@ -152,23 +119,19 @@ function conectarMQTT() {
 
     if (typeof mqtt === "undefined") {
 
-        registrarMensaje("Error: biblioteca MQTT no disponible.");
-
+        registrarMensaje("ERROR: Biblioteca MQTT no disponible.");
         return;
 
     }
 
-    if (!MQTT_CONFIG.broker ||
-        MQTT_CONFIG.broker.includes("TU_BROKER") ||
-        MQTT_CONFIG.broker.includes("PUERTO")) {
+    if (clienteMQTT) {
 
-        registrarMensaje("Primero debes configurar el broker MQTT.");
-
+        registrarMensaje("Ya existe un intento de conexión.");
         return;
 
     }
 
-    registrarMensaje("Conectando al broker MQTT...");
+    registrarMensaje("Conectando con EMQX...");
 
     try {
 
@@ -184,9 +147,11 @@ function conectarMQTT() {
 
                 clean: true,
 
-                connectTimeout: 10000,
+                connectTimeout: 15000,
 
-                reconnectPeriod: 3000
+                reconnectPeriod: 5000,
+
+                keepalive: 60
 
             }
         );
@@ -198,7 +163,7 @@ function conectarMQTT() {
 
             actualizarInterfazConexion();
 
-            registrarMensaje("Conexión MQTT establecida.");
+            registrarMensaje("CONEXION MQTT ESTABLECIDA CON EMQX.");
 
             suscribirTopicos();
 
@@ -207,7 +172,7 @@ function conectarMQTT() {
 
         clienteMQTT.on("reconnect", () => {
 
-            registrarMensaje("Intentando reconectar con MQTT...");
+            registrarMensaje("Intentando reconectar con EMQX...");
 
         });
 
@@ -236,7 +201,7 @@ function conectarMQTT() {
 
         clienteMQTT.on("error", (error) => {
 
-            registrarMensaje("Error MQTT: " + error.message);
+            registrarMensaje("ERROR MQTT: " + error.message);
 
         });
 
@@ -247,7 +212,10 @@ function conectarMQTT() {
 
         });
 
+
     } catch (error) {
+
+        clienteMQTT = null;
 
         registrarMensaje("Error de conexión: " + error.message);
 
@@ -276,7 +244,7 @@ function desconectarMQTT() {
 
     actualizarInterfazConexion();
 
-    registrarMensaje("Desconectado del broker MQTT.");
+    registrarMensaje("Desconectado del broker EMQX.");
 
 }
 
@@ -288,8 +256,6 @@ function desconectarMQTT() {
 function suscribirTopicos() {
 
     if (!conectado || !clienteMQTT) return;
-
-    // Recibir mensajes de todos los dispositivos.
 
     clienteMQTT.subscribe(
         TOPICO_BASE + "/+/#",
@@ -335,9 +301,7 @@ function procesarMensaje(topic, mensaje) {
     const partes = topic.split("/");
 
     if (partes.length < 3 || partes[0] !== TOPICO_BASE) {
-
         return;
-
     }
 
     const dispositivo = partes[1];
@@ -358,7 +322,10 @@ function procesarMensaje(topic, mensaje) {
 
         case "estado":
 
-            procesarEstadoDispositivo(dispositivo, datos);
+            // El tópico estado contiene el estado AMBIENTAL.
+            // No debe confundirse con la conexión del ESP32.
+
+            actualizarEstadoAmbiental(datos, dispositivo);
 
             break;
 
@@ -434,10 +401,6 @@ function procesarEstadoDispositivo(id, datos) {
     dispositivos[id].conectado = conectadoESP;
 
     actualizarListaDispositivos();
-
-    registrarMensaje(
-        id + ": " + (conectadoESP ? "ONLINE" : "OFFLINE")
-    );
 
 }
 
@@ -563,15 +526,11 @@ function procesarTelemetria(id, datos) {
 
     }
 
-    // ESTADO AMBIENTAL
-
     if (datos.estado !== undefined) {
 
         actualizarEstadoAmbiental(datos.estado, id);
 
     }
-
-    // TIEMPO DE FUNCIONAMIENTO
 
     if (datos.uptime !== undefined && id === dispositivoActual) {
 
@@ -579,15 +538,11 @@ function procesarTelemetria(id, datos) {
 
     }
 
-    // DIRECCION IP
-
     if (datos.ip !== undefined && id === dispositivoActual) {
 
         actualizarIP(datos.ip);
 
     }
-
-    // LEDS
 
     if (datos.led1 !== undefined) {
 
@@ -600,8 +555,6 @@ function procesarTelemetria(id, datos) {
         actualizarEstadoLED(id, 2, datos.led2);
 
     }
-
-    // BUZZER
 
     if (datos.buzzer !== undefined && id === dispositivoActual) {
 
@@ -673,6 +626,11 @@ function cambiarFrecuencia() {
         obtenerTopicoComando(dispositivoActual, "frecuencia"),
         { frecuencia: valor }
     );
+
+    frecuenciaActual = valor;
+
+    document.getElementById("frecuenciaActual")
+        .textContent = valor + " segundos";
 
     registrarMensaje(
         "Solicitud de frecuencia enviada: " + valor + " segundos."
