@@ -75,6 +75,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     setInterval(comprobarDispositivos, 5000);
 
+    // ACTIVIDAD 3:
+    // Actualizar el contador visual cada segundo.
+    setInterval(actualizarContadorUptime, 1000);
+
     conectarMQTT();
 
 });
@@ -498,12 +502,17 @@ function actualizarInterfazDispositivo() {
 
     mostrarSensores(informacion);
 
-    // ACTIVIDAD 3: MOSTRAR UPTIME
+    // ACTIVIDAD 3: MOSTRAR UPTIME ACTUALIZADO
 
-    document.getElementById("uptime").textContent =
-        !todos && datos.uptime !== undefined
-            ? convertirUptime(datos.uptime)
-            : "--:--:--";
+    if (!todos && datos.uptime !== undefined) {
+
+        actualizarUptime(obtenerUptimeActual(datos));
+
+    } else {
+
+        document.getElementById("uptime").textContent = "--:--:--";
+
+    }
 
     // ACTIVIDAD 4: MOSTRAR IP
 
@@ -738,7 +747,7 @@ function procesarUptime(id, datos) {
 
     segundos = Number(segundos);
 
-    if (!Number.isFinite(segundos)) return;
+    if (!Number.isFinite(segundos) || segundos < 0) return;
 
     if (!dispositivos[id]) {
 
@@ -746,7 +755,11 @@ function procesarUptime(id, datos) {
 
     }
 
+    // Guardar el último uptime recibido del ESP32.
     dispositivos[id].uptime = segundos;
+
+    // Guardar el instante exacto de recepción.
+    dispositivos[id].uptimeRecibidoEn = Date.now();
 
     if (id === dispositivoActual) {
 
@@ -757,6 +770,35 @@ function procesarUptime(id, datos) {
 }
 
 
+// Calcular el uptime estimado con los segundos transcurridos
+// desde la última publicación MQTT.
+
+function obtenerUptimeActual(datos) {
+
+    if (datos.uptime === undefined) return 0;
+
+    let segundos = datos.uptime;
+
+    if (
+        datos.conectado === true &&
+        datos.uptimeRecibidoEn !== undefined
+    ) {
+
+        const transcurrido = Math.floor(
+            (Date.now() - datos.uptimeRecibidoEn) / 1000
+        );
+
+        segundos += transcurrido;
+
+    }
+
+    return segundos;
+
+}
+
+
+// Actualizar el contador visual.
+
 function actualizarUptime(segundos) {
 
     document.getElementById("uptime").textContent =
@@ -765,7 +807,28 @@ function actualizarUptime(segundos) {
 }
 
 
+// Esta función se ejecuta cada segundo.
+
+function actualizarContadorUptime() {
+
+    if (dispositivoActual === "todos") return;
+
+    const datos = dispositivos[dispositivoActual];
+
+    if (!datos || datos.uptime === undefined) return;
+
+    const segundosActuales = obtenerUptimeActual(datos);
+
+    actualizarUptime(segundosActuales);
+
+}
+
+
+// Convertir segundos a horas, minutos y segundos.
+
 function convertirUptime(segundos) {
+
+    segundos = Math.floor(segundos);
 
     const horas = Math.floor(segundos / 3600);
 
